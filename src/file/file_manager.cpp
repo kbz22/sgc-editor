@@ -251,7 +251,7 @@ void file::FileManager::CloseFile(size_t index)
                 setLocation(m_selectedDocument, m_openFiles.back().get(), 0);
             }
 
-            setLocation(m_activeDocument, nullptr, 0);
+            setLocation(m_activeDocument, nullptr, 0);            
 
             if(isActive)
             {
@@ -263,7 +263,9 @@ void file::FileManager::CloseFile(size_t index)
                     setLocation(m_selectedDocument, m_selectedDocument.file, indexOpt.value());
                     setLocation(m_activeDocument, m_selectedDocument.file, indexOpt.value());
                 }
-            }            
+            }
+
+            m_onActiveDocumentChangedCallback(m_activeDocument);
         }
 
         UpdateSessionFile();
