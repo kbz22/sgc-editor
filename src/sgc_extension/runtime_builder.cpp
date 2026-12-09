@@ -1,6 +1,7 @@
 #include "sgc_extension/runtime_builder.hpp"
 #include <sgc/asset/chunkedtilestorageasset.hpp>
 #include <sgc/data/chunkedtilestorage.hpp>
+#include <sgc/data/runtimebuilder.hpp>
 
 std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>::Build(const file::MapDocumentInfo& info, const sgc::asset::MapAsset& mapAsset, const file::SymbolGroupsInfo& symbolGroups)
 {
@@ -11,6 +12,7 @@ std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>
         info.symbolGroupsAssetId
     );
 
+    sgc::data::RuntimeBuilderContext rbContext{};
     auto layerManager = document->GetLayerManager();
     auto layers = std::vector<sgc::asset::MapLayerAsset>(
         mapAsset.layers.rbegin(),
@@ -18,12 +20,17 @@ std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>
     );
     for(const auto &layerAsset : layers)
     {
-        std::shared_ptr<sgc::data::ITileStorage> tileStorage;
+        using sgc::data::RuntimeBuilder, sgc::asset::ChunkedTileStorageAsset, sgc::data::ChunkedTileStorage, sgc::data::ITileStorage;
 
-        if(std::holds_alternative<sgc::asset::ChunkedTileStorageAsset>(layerAsset.tileStorage)) {
-            auto &chunkedStorage = std::get<sgc::asset::ChunkedTileStorageAsset>(layerAsset.tileStorage);
-            tileStorage = sgc::asset::RuntimeBuilder<sgc::data::ChunkedTileStorage>::Build(chunkedStorage);
-        } else {
+        std::shared_ptr<ITileStorage> tileStorage;
+
+        if(std::holds_alternative<ChunkedTileStorageAsset>(layerAsset.tileStorage)) 
+        {
+            auto &chunkedStorage = std::get<ChunkedTileStorageAsset>(layerAsset.tileStorage);
+            tileStorage = std::static_pointer_cast<ITileStorage>(RuntimeBuilder<ChunkedTileStorageAsset>::Build(chunkedStorage, rbContext));
+        }
+        else 
+        {
             throw std::runtime_error("Unknown tile storage type");
         }
 
@@ -51,15 +58,21 @@ std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>
         info.mapAssetId
     );
 
+    sgc::data::RuntimeBuilderContext rbContext{};
     auto layerManager = document->GetLayerManager();
     for(const auto &layerAsset : mapAsset.layers) 
     {
-        std::shared_ptr<sgc::data::ITileStorage> tileStorage;
+        using sgc::data::RuntimeBuilder, sgc::asset::ChunkedTileStorageAsset, sgc::data::ChunkedTileStorage, sgc::data::ITileStorage;
 
-        if(std::holds_alternative<sgc::asset::ChunkedTileStorageAsset>(layerAsset.tileStorage)) {
-            auto &chunkedStorage = std::get<sgc::asset::ChunkedTileStorageAsset>(layerAsset.tileStorage);
-            tileStorage = sgc::asset::RuntimeBuilder<sgc::data::ChunkedTileStorage>::Build(chunkedStorage);
-        } else {
+        std::shared_ptr<ITileStorage> tileStorage;
+
+        if(std::holds_alternative<ChunkedTileStorageAsset>(layerAsset.tileStorage)) 
+        {
+            auto &chunkedStorage = std::get<ChunkedTileStorageAsset>(layerAsset.tileStorage);
+            tileStorage = std::static_pointer_cast<ITileStorage>(RuntimeBuilder<ChunkedTileStorageAsset>::Build(chunkedStorage, rbContext));
+        }
+        else 
+        {
             throw std::runtime_error("Unknown tile storage type");
         }
 
