@@ -138,14 +138,14 @@ void file::PackageFile::Open()
                         auto externalType = static_cast<file::EditorDataType>(entryData[0] + 1); // editor data type used to start at 0 but I changed it to 1
                         if(!handleExternalAsset(externalType, entryData))
                         {
-                            handleAsset<sgc::asset::BinaryAsset>(*m_package, m_assetManager, id);   
+                            handleAsset<sgc::asset::ExternalAsset>(*m_package, m_assetManager, id);   
                         }
                         break;
                     }
 
                     default:
                     {
-                        handleAsset<sgc::asset::BinaryAsset>(*m_package, m_assetManager, id);
+                        handleAsset<sgc::asset::UnknownAsset>(*m_package, m_assetManager, id);
                     }
                 }
                 break;
