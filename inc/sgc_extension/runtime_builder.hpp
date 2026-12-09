@@ -1,12 +1,14 @@
 #pragma once
 
-#include <sgc/asset/runtimebuilder.hpp>
 #include <sgc/asset/mapasset.hpp>
 #include "file/map_document.hpp"
 #include "file/tileset_document.hpp"
 #include "file/document_info.hpp"
 
 namespace sgc::asset {
+
+    template<class RuntimeT>
+    struct RuntimeBuilder;
 
     template<>
     struct RuntimeBuilder<file::MapDocument> 
