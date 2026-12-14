@@ -10,6 +10,7 @@
 #include <sgc/asset/assets.hpp>
 #include <sgc/data/package.hpp>
 #include <sgc/data/packagebuilder.hpp>
+#include <sgc/data/assetdispatch.hpp>
 #include <fstream>
 
 file::PackageFile::PackageFile(std::wstring name, AssetManager& assetManager) :
@@ -108,31 +109,34 @@ void file::PackageFile::Open()
 
     for(auto &[id, entry] : *m_package)
     {
-        switch(sgc::asset::PackageVersionDependent::packageVersion)
+        using sgc::data::AssetType;
+        using namespace sgc::asset;
+
+        switch(PackageVersionDependent::packageVersion)
         {
             case 1:
             {
                 switch(entry.type)
                 {
-                    case sgc::data::AssetType::Map:
+                    case static_cast<AssetType>(1U): // v1 map
                     {
                         handleAsset<sgc::asset::MapAsset>(*m_package, m_assetManager, id);
                         break;
                     }
 
-                    case sgc::data::AssetType::Tileset:
+                    case static_cast<AssetType>(2U): // v1 tileset
                     {
                         handleAsset<sgc::asset::TilesetAsset>(*m_package, m_assetManager, id);
                         break;
                     }
 
-                    case sgc::data::AssetType::Texture:
+                    case static_cast<AssetType>(3U): // v1 texture
                     {
                         handleAsset<sgc::asset::ImageAsset>(*m_package, m_assetManager, id);
                         break;
                     }
                         
-                    case static_cast<sgc::data::AssetType>(4U): // old value for external
+                    case static_cast<AssetType>(4U): // v1 external
                     {
                         auto entryData = m_package->ReadAssetData(id);
                         auto externalType = static_cast<file::EditorDataType>(entryData[0] + 1); // editor data type used to start at 0 but I changed it to 1
@@ -150,36 +154,36 @@ void file::PackageFile::Open()
                 }
                 break;
             }
-
-            default:
+            
+            case 2:
             {
                 switch(entry.type)
                 {
-                    case sgc::data::AssetType::Map:
+                    case static_cast<AssetType>(1U): // v2 map value
                     {
-                        handleAsset<sgc::asset::MapAsset>(*m_package, m_assetManager, id);
+                        handleAsset<MapAsset>(*m_package, m_assetManager, id);
                         break;
                     }
 
-                    case sgc::data::AssetType::Tileset:
+                    case static_cast<AssetType>(2U): // v2 tileset value
                     {
-                        handleAsset<sgc::asset::TilesetAsset>(*m_package, m_assetManager, id);
+                        handleAsset<TilesetAsset>(*m_package, m_assetManager, id);
                         break;
                     }
 
-                    case sgc::data::AssetType::Texture:
+                    case static_cast<AssetType>(3U): // v2 texture value
                     {
-                        handleAsset<sgc::asset::ImageAsset>(*m_package, m_assetManager, id);
+                        handleAsset<ImageAsset>(*m_package, m_assetManager, id);
                         break;
                     }
 
-                    case sgc::data::AssetType::Metadata:
+                    case static_cast<AssetType>(4U): // v2 metadata value
                     {
-                        handleAsset<sgc::asset::AssetMetadata>(*m_package, m_assetManager, id);
+                        handleAsset<AssetMetadata>(*m_package, m_assetManager, id);
                         break;
                     }
                         
-                    case sgc::data::AssetType::External:
+                    case static_cast<AssetType>(5U): // v2 external value
                     {
                         auto entryData = m_package->ReadAssetData(id);
                         auto externalType = static_cast<file::EditorDataType>( (static_cast<uint16_t>(entryData[1]) << 8) | static_cast<uint16_t>(entryData[0]) );
@@ -189,6 +193,39 @@ void file::PackageFile::Open()
 
                     default:
                         continue;                
+                }
+            }
+
+            default:
+            {
+                switch(entry.type)
+                {
+                    default:
+                    {
+                        sgc::data::AssetDispatch(entry.type, [&](auto tag)
+                        {
+                            using PtrT = typename decltype(tag)::type;
+                            using T = typename PtrT::element_type;
+
+                            handleAsset<T>(*m_package, m_assetManager, id);
+                        });
+                        break;
+                    }
+                        
+                    case AssetType::External:
+                    {
+                        using file::EditorDataType;
+
+                        auto entryData = m_package->ReadAssetData(id);
+                        auto editorMagic = entryData[0];
+                        auto externalType = static_cast<EditorDataType>(entryData[1]);
+
+                        if(editorMagic == g_mapEditorMagic)
+                        {
+                            handleExternalAsset(externalType, entryData);
+                        }                        
+                        break;
+                    }
                 }
             }
         }

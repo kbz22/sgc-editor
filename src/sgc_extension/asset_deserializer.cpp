@@ -15,7 +15,12 @@ file::MapDocumentInfo sgc::asset::AssetDeserializer<file::MapDocumentInfo>::Dese
             reader.Read<uint8_t>();
             break;
 
+        case 2:
+            reader.Read<uint16_t>();
+            break;
+
         default:
+            reader.Read<uint8_t>();
             reader.Read<file::EditorDataType>();
             break;
     }
@@ -41,7 +46,12 @@ file::TilesetDocumentInfo sgc::asset::AssetDeserializer<file::TilesetDocumentInf
             reader.Read<uint8_t>();
             break;
 
+        case 2:
+            reader.Read<uint16_t>();
+            break;
+
         default:
+            reader.Read<uint8_t>();
             reader.Read<file::EditorDataType>();
             break;
     }
@@ -67,7 +77,12 @@ file::SymbolGroupsInfo sgc::asset::AssetDeserializer<file::SymbolGroupsInfo>::De
             reader.Read<uint8_t>();
             break;
 
+        case 2:
+            reader.Read<uint16_t>();
+            break;
+
         default:
+            reader.Read<uint8_t>();
             reader.Read<file::EditorDataType>();
             break;
     }

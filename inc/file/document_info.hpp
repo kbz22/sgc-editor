@@ -6,8 +6,9 @@
 
 namespace file 
 {
+    constexpr uint8_t g_mapEditorMagic = 0x6D;
 
-    enum class EditorDataType : uint16_t
+    enum class EditorDataType : uint8_t
     {
         Map = 1,
         Tileset = 2,
