@@ -14,7 +14,7 @@ namespace sgc_view
             std::unique_ptr<graphics::Rectangle> m_symbolIndicator = nullptr;
             std::unique_ptr<graphics::Rectangle> m_cursor = nullptr;            
             std::vector<sgc::graphics::PixelPosition2D> m_symbolPositions{};
-            sgc::graphics::color m_cursorColor{ 251, 192, 27, 255 };
+            sgc::graphics::Color m_cursorColor{ 251, 192, 27, 255 };
             bool m_cursorVisible = false;
 
             void ResetTileset();
@@ -32,8 +32,8 @@ namespace sgc_view
             bool RemoveTilePosition(sgc::tile::TilePosition2D position);
             bool RemoveSymbolAtPosition(sgc::tile::TilePosition2D position);
             void SetSymbolSizeInTiles(sgc::tile::TileSize2D size);
-            void SetCursorColor(sgc::graphics::color color);
-            void SetIndicatorColor(sgc::graphics::color color);            
+            void SetCursorColor(sgc::graphics::Color color);
+            void SetIndicatorColor(sgc::graphics::Color color);            
             void ShowCursor(bool value);
             void SetCursorPosition(sgc::tile::TilePosition2D position);
 

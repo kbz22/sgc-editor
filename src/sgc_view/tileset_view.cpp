@@ -165,17 +165,17 @@ void sgc_view::TilesetView::Refresh(program::ProgramContext& programContext)
     m_symbolManager = selectedDocument->GetSymbolManager();
 }
 
-void sgc_view::TilesetView::SetCursorColor(sgc::graphics::color color)
+void sgc_view::TilesetView::SetCursorColor(sgc::graphics::Color color)
 {
     m_cursorColor = color;
 }
 
-void sgc_view::TilesetView::SetSymbolColor(sgc::graphics::color color)
+void sgc_view::TilesetView::SetSymbolColor(sgc::graphics::Color color)
 {
     m_symbolTile->SetColor(color);
 }
 
-void sgc_view::TilesetView::SetSymbolCursorColor(sgc::graphics::color color)
+void sgc_view::TilesetView::SetSymbolCursorColor(sgc::graphics::Color color)
 {
     m_symbolCursor->SetColor(color);
 }

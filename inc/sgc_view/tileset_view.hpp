@@ -14,7 +14,7 @@ namespace sgc_view
             std::unique_ptr<graphics::Rectangle> m_cursorTile;
             std::unique_ptr<graphics::Rectangle> m_symbolTile;
             std::unique_ptr<graphics::Rectangle> m_symbolCursor;
-            sgc::graphics::color m_cursorColor{   0, 128, 255, 128 };
+            sgc::graphics::Color m_cursorColor{   0, 128, 255, 128 };
             program::TileSymbolManager* m_symbolManager;
             bool &m_symbolMode;
             
@@ -37,9 +37,9 @@ namespace sgc_view
             sgc::graphics::PixelPosition2D GetCursorPositionInPixels() const;
             sgc::graphics::PixelSize2D GetCursorSizeInPixels() const;
 
-            void SetCursorColor(sgc::graphics::color color);
-            void SetSymbolColor(sgc::graphics::color color);
-            void SetSymbolCursorColor(sgc::graphics::color color);
+            void SetCursorColor(sgc::graphics::Color color);
+            void SetSymbolColor(sgc::graphics::Color color);
+            void SetSymbolCursorColor(sgc::graphics::Color color);
             
             friend class sections::TilesetSection;
     };

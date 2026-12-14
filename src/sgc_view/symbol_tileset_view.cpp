@@ -168,12 +168,12 @@ void sgc_view::SymbolTilesetView::SetSymbolSizeInTiles(sgc::tile::TileSize2D siz
     AddTilePosition(positions);
 }
 
-void sgc_view::SymbolTilesetView::SetCursorColor(sgc::graphics::color color)
+void sgc_view::SymbolTilesetView::SetCursorColor(sgc::graphics::Color color)
 {
     m_cursor->SetColor(color);
 }
 
-void sgc_view::SymbolTilesetView::SetIndicatorColor(sgc::graphics::color color)
+void sgc_view::SymbolTilesetView::SetIndicatorColor(sgc::graphics::Color color)
 {
     m_symbolIndicator->SetColor(color);
 }

@@ -17,7 +17,7 @@ void sgc::graphics::MarchingAntsRectangle::SetSize(sgc::math::fvec2 size)
     m_size = size;
 }
 
-void sgc::graphics::MarchingAntsRectangle::SetColor(sgc::graphics::color color1, sgc::graphics::color color2) 
+void sgc::graphics::MarchingAntsRectangle::SetColor(sgc::graphics::Color color1, sgc::graphics::Color color2) 
 {
     m_color1 = color1;
     m_color2 = color2;
@@ -55,7 +55,7 @@ void sgc::graphics::MarchingAntsRectangle::Draw(const RenderContext& context)
         sgc::coordinates::ToScreen(m_position + sgc::math::fvec2{ 0.0f, m_size.y }, context.view)
     };
 
-    auto drawStrippedLine = [&](sgc::math::fvec2 start, sgc::math::fvec2 end, sgc::graphics::color color1, sgc::graphics::color color2) {
+    auto drawStrippedLine = [&](sgc::math::fvec2 start, sgc::math::fvec2 end, sgc::graphics::Color color1, sgc::graphics::Color color2) {
         SDL_SetRenderDrawColor(
             context.renderer,
             color1.r,
