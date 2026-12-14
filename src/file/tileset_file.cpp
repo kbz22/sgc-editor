@@ -8,7 +8,6 @@
 #include "defaults.hpp"
 #include <sgc/graphics/tileset.hpp>
 #include <sgc/graphics/image.hpp>
-#include <sgc/data/resourcecontext.hpp>
 #include <sgc/data/asset.hpp>
 #include <sgc/data/package.hpp>
 #include <sgc/data/packagebuilder.hpp>
