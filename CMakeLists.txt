@@ -47,7 +47,7 @@ endif()
 
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.hpp.in"
-    "${CMAKE_CURRENT_SOURCE_DIR}/generated/version.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/inc/version.hpp"
     @ONLY
 )
 
