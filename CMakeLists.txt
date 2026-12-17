@@ -221,7 +221,6 @@ set_source_files_properties(${APP_MANIFEST} PROPERTIES
 target_include_directories(sgc-editor PRIVATE
     ${CMAKE_SOURCE_DIR}/inc
     ${CMAKE_SOURCE_DIR}/rcs
-    ${CMAKE_SOURCE_DIR}/generated
     ${SDL_INCLUDE_PATH}
     ${SGC_INCLUDE_PATH}
 )

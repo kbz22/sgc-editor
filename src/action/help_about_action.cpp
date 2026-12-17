@@ -57,7 +57,7 @@ INT_PTR CALLBACK HelpAboutDialogProc(HWND hDlg, UINT msg, WPARAM wParam, [[maybe
             auto title = stringLookup.Get(locale::StringId::DialogTitleAbout).value_or(L"DIALOG TITLE");
             auto description = stringLookup.Get(locale::StringId::AboutAppDescription).value_or(L"DESCRIPTION");
             auto appName = stringLookup.Get(locale::StringId::ApplicationName).value_or(L"APP NAME");            
-            auto versionString = std::wstring{SGC_EDITOR_VERSION_WSTRING};
+            auto versionString = std::wstring{SGC_MAP_EDITOR_VERSION_WSTRING};
 
             auto nameAndVersionString = std::format(L"{} v.{}",
                 appName,
