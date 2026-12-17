@@ -49,7 +49,21 @@ void action::OpenFileAction::Execute(program::ProgramContext& programContext)
     auto assetManager = programContext.GetManager<file::AssetManager>();
     if(filePath.has_value()) 
     {
-        fileManager->OpenFile(filePath.value(), assetManager);
+        try
+        {
+            fileManager->OpenFile(filePath.value(), assetManager);
+        }
+        catch(std::exception&)
+        {
+            auto errorName = stringLookup.Get(locale::StringId::ErrorName).value_or(L"ERROR NAME");
+            auto errorMssg = stringLookup.Get(locale::StringId::EditorErrorFailedToOpenFile).value_or(L"RESTORE FAILED MESSAGE");
+            MessageBox(
+                programContext.GetMainWindowHandle(),
+                errorMssg.c_str(),
+                errorName.c_str(),
+                MB_OK | MB_ICONERROR
+            );
+        }        
     }
    return;
 }

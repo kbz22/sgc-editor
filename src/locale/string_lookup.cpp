@@ -208,6 +208,7 @@ locale::StringLookup::StringLookup()
         {StringId::UserErrorSymbolGroupEmpty, L"You cannot save an empty group."},
 
         {StringId::EditorErrorFailedToRestoreSession, L"The program failed to open some files from last session."},
+        {StringId::EditorErrorFailedToOpenFile, L"The program failed to open the file."},
 
         {StringId::DialogTitleNewMap, L"New map"},
         {StringId::DialogTitleNewTileset, L"New tileset"},

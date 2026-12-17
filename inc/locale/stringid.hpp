@@ -212,6 +212,7 @@ namespace locale
         WarningSymbolGroupAlreadyExistsMessage,
 
         EditorErrorFailedToRestoreSession,
+        EditorErrorFailedToOpenFile,
 
         AboutAppDescription,
 
