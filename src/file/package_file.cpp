@@ -297,13 +297,17 @@ void PackageFile::Save()
             AssetSerializer<MapDocumentInfo>::Serialize(
                 sgc::asset::AssetBuilder<MapDocumentInfo, file::MapDocument>::Build(*mapDoc)
         ));
-           
-        packageBuilder.AddAsset(
-            mapDoc->GetSymbolGroupsAssetId(),
-            sgc::data::AssetType::External,
-            AssetSerializer<SymbolGroupsInfo>::Serialize(
-                sgc::asset::AssetBuilder<SymbolGroupsInfo, file::MapDocument>::Build(*mapDoc)
-        ));
+    
+        auto symbolGroupsId = mapDoc->GetSymbolGroupsAssetId();
+        if(symbolGroupsId != 0)
+        {
+            packageBuilder.AddAsset(
+                symbolGroupsId,
+                sgc::data::AssetType::External,
+                AssetSerializer<SymbolGroupsInfo>::Serialize(
+                    sgc::asset::AssetBuilder<SymbolGroupsInfo, file::MapDocument>::Build(*mapDoc)
+            ));
+        }        
 
         //! When I tried to serialize the asset directly like above this would crash
         // with the BinaryWriter being corrupted(?) - it contained data before being intiialized
