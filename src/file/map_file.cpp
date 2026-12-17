@@ -5,6 +5,7 @@
 #include "sgc_extension/runtime_builder.hpp"
 #include <sgce/data/asset_deserializer.hpp>
 #include <sgce/data/asset_serializer.hpp>
+#include <sgce/data/package_loader.hpp>
 #include <sgc/asset/mapasset.hpp>
 #include <sgc/asset/tilestorageasset.hpp>
 #include <sgc/asset/chunkedtilestorageasset.hpp>
@@ -15,7 +16,9 @@
 
 using file::MapFile, sgce::MapDocumentInfo, sgce::SymbolGroupsInfo, sgce::MapEditorExternalType;
 
-void MapFile::Open(){
+void MapFile::Open()
+{
+    using sgce::PackageLoader, sgce::AssetInfo;
 
     if(m_filePath.empty()) {
         return;
@@ -39,94 +42,87 @@ void MapFile::Open(){
     std::vector<uint8_t> mapFileMagic = { 'S', 'G', 'C', 'M' };
 
     for(int i = 0; i < mapFileMagic.size(); ++i) {
-        if(bytes[i] != mapFileMagic[i]) {
+        if(bytes[i] != mapFileMagic[i]) 
+        {
             throw program::AssetLoadException("Invalid map file format.");
         }
     }
 
     sgc::data::Package package;
-    if(!package.Open(std::span<uint8_t>(bytes.begin()+mapFileMagic.size(), bytes.end()))) {
+    if(!package.Open(std::span<uint8_t>(bytes.begin()+mapFileMagic.size(), bytes.end()))) 
+    {
         throw program::AssetLoadException("Failed to open map package.");
     }
 
     sgc::data::AssetId mapAssetId = 0;
     sgc::data::AssetId mapDocId = 0;
     sgc::data::AssetId symbolGroupsId = 0;
+    sgc::asset::MapAsset mapAsset;
+    std::shared_ptr<sgce::MapDocumentInfo> mapDocInfo;
+    std::shared_ptr<sgce::SymbolGroupsInfo> symbolGroupsInfo;
 
-    for(auto &[id, entry] : package) {
-        switch(entry.type)
+    PackageLoader::Load(package, [&]<class AssetT>(const AssetInfo &info, AssetT asset)
+    {
+        using namespace sgce;
+        using namespace sgc::asset;
+
+        if(info.id == 0)
         {
-            case sgc::data::AssetType::Map:
-                mapAssetId = id;
-                break;
-
-            case sgc::data::AssetType::External:
-            {                
-                // mapDocId = id;
-
-                auto entryData = package.ReadAssetData(id);
-                auto externalType = static_cast<sgce::MapEditorExternalType>(entryData[0]);
-
-                switch(externalType)
-                {
-                    case sgce::MapEditorExternalType::MapDocument:
-                        mapDocId = id;
-                        break;
-
-                    case sgce::MapEditorExternalType::SymbolGroups:
-                        symbolGroupsId = id;
-                        break;
-
-                    default:
-                        break;
-                }
-                break;
-            }
-
-            default:
-                break;
+            return;
         }
-    }
+
+        if constexpr (std::same_as<AssetT, ExternalAsset>)
+        {
+            auto mapEditorAsset = sgce::MapEditorAssetDeserializer::Get(asset);
+
+            std::visit([&](auto &infoAsset)
+                {
+                    using ArgT = std::decay_t<decltype(infoAsset)>;
+
+                    if constexpr (std::same_as<ArgT, MapDocumentInfo>)
+                    {
+                        mapDocId = info.id;
+                        mapDocInfo = std::make_shared<MapDocumentInfo>(infoAsset);
+                    }
+                    else if constexpr (std::same_as<ArgT, SymbolGroupsInfo>)
+                    {
+                        symbolGroupsId = info.id;
+                        symbolGroupsInfo = std::make_shared<SymbolGroupsInfo>(infoAsset);
+                    }
+                },
+                mapEditorAsset
+            );
+        }
+        else if constexpr (std::same_as<AssetT, sgc::asset::MapAsset>)
+        {
+            mapAsset = asset;
+            mapAssetId = info.id;
+        }
+    });
 
     if(mapAssetId == 0) {
         throw program::AssetLoadException("Map asset not found in package.");
     }
 
-    auto mapAssetBytes = package.ReadAssetData(mapAssetId);
-    auto mapAsset = sgc::asset::AssetDeserializer<sgc::asset::MapAsset>::Deserialize(
-        mapAssetBytes
-    );
-
     if(mapDocId == 0) {
         throw program::AssetLoadException("Map document asset not found in package.");
     }
-
-    auto docInfoBytes = package.ReadAssetData(mapDocId);
-    auto docInfo = sgc::asset::AssetDeserializer<MapDocumentInfo>::Deserialize(
-        docInfoBytes
-    );
 
     if(symbolGroupsId == 0) 
     {
         // no symbol group were found in the package 
         // use old method of building the document without symbol groups
         m_document = sgc::asset::RuntimeBuilder<file::MapDocument>::Build(
-            docInfo,
+            *mapDocInfo,
             mapAsset
         );
     }
     else
     {
-        // build with symbol groups
-        auto symbolGroupsBytes = package.ReadAssetData(symbolGroupsId);
-        auto symbolGroupsInfo = sgc::asset::AssetDeserializer<SymbolGroupsInfo>::Deserialize(
-            symbolGroupsBytes
-        );
-
         m_document = sgc::asset::RuntimeBuilder<file::MapDocument>::Build(
-            docInfo,
+            *mapDocInfo,
             mapAsset,
-            symbolGroupsInfo
+            *symbolGroupsInfo
         );
     }
 
@@ -159,13 +155,17 @@ void MapFile::Save(){
             sgc::asset::AssetBuilder<MapDocumentInfo, file::MapDocument>::Build(*m_document)
     ));
 
-    packageBuilder.AddAsset(
-        m_document->GetSymbolGroupsAssetId(),
-        sgc::data::AssetType::External,
-        sgc::asset::AssetSerializer<SymbolGroupsInfo>::Serialize(
-            sgc::asset::AssetBuilder<SymbolGroupsInfo, file::MapDocument>::Build(*m_document)
-        )
-    );
+    auto symbolGroupsId = m_document->GetSymbolGroupsAssetId();
+    if(symbolGroupsId != 0)
+    {
+        packageBuilder.AddAsset(
+            symbolGroupsId,
+            sgc::data::AssetType::External,
+            sgc::asset::AssetSerializer<SymbolGroupsInfo>::Serialize(
+                sgc::asset::AssetBuilder<SymbolGroupsInfo, file::MapDocument>::Build(*m_document)
+            )
+        );
+    }   
 
     auto packageData = packageBuilder.Build();
 
@@ -182,7 +182,8 @@ void MapFile::Save(){
     return;
 }
 
-void MapFile::Close(){
+void MapFile::Close()
+{
     return;
 }
 
