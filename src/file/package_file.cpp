@@ -5,6 +5,7 @@
 #include "sgc_extension/runtime_builder.hpp"
 #include <sgce/data/asset_deserializer.hpp>
 #include <sgce/data/asset_serializer.hpp>
+#include <sgce/data/package_loader.hpp>
 #include <sgc/graphics/tileset.hpp>
 #include <sgc/graphics/image.hpp>
 #include <sgc/asset/assets.hpp>
@@ -50,12 +51,8 @@ void PackageFile::AddTilesetDocument(std::unique_ptr<TilesetDocument> tilesetDoc
 }
 
 template<class AssetT>
-void handleAsset(sgc::data::Package &package, file::AssetManager &assetManager, sgc::asset::AssetId id)
+void handleAsset(file::AssetManager &assetManager, sgc::asset::AssetId id, AssetT &asset)
 {
-    auto asset = AssetDeserializer<AssetT>::Deserialize(
-        package.ReadAssetData(id)
-    );
-
     assetManager.AddAsset<AssetT>(
         id,
         std::make_shared<AssetT>(std::move(asset))
@@ -64,6 +61,8 @@ void handleAsset(sgc::data::Package &package, file::AssetManager &assetManager, 
 
 void PackageFile::Open()
 {
+    using namespace sgce;
+
     if(m_package == nullptr)
     {
         m_package = std::make_unique<sgc::data::Package>();
@@ -78,164 +77,45 @@ void PackageFile::Open()
     std::vector<TilesetDocumentInfo> tilesetDocumentInfos{};
     std::vector<SymbolGroupsInfo> symbolGroupsInfos{};
 
-    auto handleExternalAsset = [&](MapEditorExternalType editorDataType, std::vector<uint8_t> &entryData)
+    PackageLoader::Load(*m_package, [&]<class AssetT>(const AssetInfo &info, AssetT asset)
     {
-        switch(editorDataType)
-        {
-            default:
-                return false;
-
-            case MapEditorExternalType::MapDocument:
-            {
-                mapDocumentInfos.push_back(
-                    AssetDeserializer<MapDocumentInfo>::Deserialize(entryData)
-                );
-                break;
-            }
-
-            case MapEditorExternalType::TilesetDocument:
-            {
-                tilesetDocumentInfos.push_back(
-                    AssetDeserializer<TilesetDocumentInfo>::Deserialize(entryData)
-                );
-                break;
-            }
-
-            case MapEditorExternalType::SymbolGroups:
-            {
-                symbolGroupsInfos.push_back(
-                    AssetDeserializer<SymbolGroupsInfo>::Deserialize(entryData)
-                );
-                break;
-            }
-        }
-
-        return true;
-    };
-
-    sgc::asset::PackageVersionDependent::packageVersion = m_package->GetVersion();    
-
-    for(auto &[id, entry] : *m_package)
-    {
-        using sgc::data::AssetType;
         using namespace sgc::asset;
 
-        switch(PackageVersionDependent::packageVersion)
+        if(info.id == 0)
         {
-            case 1:
-            {
-                switch(entry.type)
-                {
-                    case static_cast<AssetType>(1U): // v1 map
-                    {
-                        handleAsset<sgc::asset::MapAsset>(*m_package, m_assetManager, id);
-                        break;
-                    }
-
-                    case static_cast<AssetType>(2U): // v1 tileset
-                    {
-                        handleAsset<sgc::asset::TilesetAsset>(*m_package, m_assetManager, id);
-                        break;
-                    }
-
-                    case static_cast<AssetType>(3U): // v1 texture
-                    {
-                        handleAsset<sgc::asset::ImageAsset>(*m_package, m_assetManager, id);
-                        break;
-                    }
-                        
-                    case static_cast<AssetType>(4U): // v1 external
-                    {
-                        auto entryData = m_package->ReadAssetData(id);
-                        auto externalType = static_cast<MapEditorExternalType>(entryData[0] + 1); // editor data type used to start at 0 but I changed it to 1
-                        if(!handleExternalAsset(externalType, entryData))
-                        {
-                            handleAsset<sgc::asset::ExternalAsset>(*m_package, m_assetManager, id);   
-                        }
-                        break;
-                    }
-
-                    default:
-                    {
-                        handleAsset<sgc::asset::UnknownAsset>(*m_package, m_assetManager, id);
-                    }
-                }
-                break;
-            }
-            
-            case 2:
-            {
-                switch(entry.type)
-                {
-                    case static_cast<AssetType>(1U): // v2 map value
-                    {
-                        handleAsset<MapAsset>(*m_package, m_assetManager, id);
-                        break;
-                    }
-
-                    case static_cast<AssetType>(2U): // v2 tileset value
-                    {
-                        handleAsset<TilesetAsset>(*m_package, m_assetManager, id);
-                        break;
-                    }
-
-                    case static_cast<AssetType>(3U): // v2 texture value
-                    {
-                        handleAsset<ImageAsset>(*m_package, m_assetManager, id);
-                        break;
-                    }
-
-                    case static_cast<AssetType>(4U): // v2 metadata value
-                    {
-                        handleAsset<AssetMetadata>(*m_package, m_assetManager, id);
-                        break;
-                    }
-                        
-                    case static_cast<AssetType>(5U): // v2 external value
-                    {
-                        auto entryData = m_package->ReadAssetData(id);
-                        auto externalType = static_cast<MapEditorExternalType>( (static_cast<uint16_t>(entryData[1]) << 8) | static_cast<uint16_t>(entryData[0]) );
-                        handleExternalAsset(externalType, entryData);
-                        break;
-                    }
-
-                    default:
-                        continue;                
-                }
-            }
-
-            default:
-            {
-                switch(entry.type)
-                {
-                    default:
-                    {
-                        sgc::data::AssetDispatch(entry.type, [&](auto tag)
-                        {
-                            using PtrT = typename decltype(tag)::type;
-                            using T = typename PtrT::element_type;
-
-                            handleAsset<T>(*m_package, m_assetManager, id);
-                        });
-                        break;
-                    }
-                        
-                    case AssetType::External:
-                    {
-                        auto entryData = m_package->ReadAssetData(id);
-                        auto editorMagic = entryData[0];
-                        auto externalType = static_cast<MapEditorExternalType>(entryData[1]);
-
-                        if(editorMagic == sgce::g_mapEditorMagic)
-                        {
-                            handleExternalAsset(externalType, entryData);
-                        }                        
-                        break;
-                    }
-                }
-            }
+            return;
         }
-    }
+
+        if constexpr (std::same_as<AssetT, ExternalAsset>)
+        {
+            auto mapEditorAsset = sgce::MapEditorAssetDeserializer::Get(asset);
+
+            std::visit([&](auto &infoAsset)
+                {
+                    using ArgT = std::decay_t<decltype(infoAsset)>;
+
+                    if constexpr (std::same_as<ArgT, MapDocumentInfo>)
+                    {
+                        mapDocumentInfos.push_back(infoAsset);
+                    }
+                    else if constexpr (std::same_as<ArgT, SymbolGroupsInfo>)
+                    {
+                        symbolGroupsInfos.push_back(infoAsset);
+                    }
+                    else if constexpr (std::same_as<ArgT, TilesetDocumentInfo>)
+                    {
+                        tilesetDocumentInfos.push_back(infoAsset);
+                    }
+                },
+                mapEditorAsset
+            );
+        }
+        else
+        {
+            handleAsset<AssetT>(m_assetManager, info.id, asset);
+        }
+    });
+    
 
     for(const auto& mapDocInfo : mapDocumentInfos) 
     {
