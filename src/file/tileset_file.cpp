@@ -6,6 +6,7 @@
 #include <sgce/data/asset_serializer.hpp>
 #include <sgce/data/asset_deserializer.hpp>
 #include <sgce/data/document_info.hpp>
+#include <sgce/data/package_loader.hpp>
 #include <sgc/graphics/tileset.hpp>
 #include <sgc/graphics/image.hpp>
 #include <sgc/data/asset.hpp>
@@ -21,9 +22,12 @@ TilesetFile::TilesetFile(AssetManager &assetManager) :
     return;
 }
 
-void TilesetFile::Open(){
+void TilesetFile::Open()
+{
+    using sgce::PackageLoader, sgce::AssetInfo;
 
-    if(m_filePath.empty()) {
+    if(m_filePath.empty()) 
+    {
         return;
     }
 
@@ -52,56 +56,73 @@ void TilesetFile::Open(){
     sgc::data::AssetId tilesetDocumentAssetId = 0;
     sgc::data::AssetId tilesetAssetId = 0;
     sgc::data::AssetId imageAssetId = 0;
+    std::shared_ptr<sgce::TilesetDocumentInfo> tilesetDocInfo;
+    std::shared_ptr<sgc::asset::ImageAsset> imageAsset;
+    std::shared_ptr<sgc::asset::TilesetAsset> tilesetAsset;
 
-    for(auto &[id, entry] : package){
-        switch(entry.type) 
+    PackageLoader::Load(package, [&]<class AssetT>(const AssetInfo &info, AssetT asset)
+    {
+        using namespace sgce;
+        using namespace sgc::asset;
+
+        if(info.id == 0)
         {
-            case sgc::data::AssetType::External:
-                tilesetDocumentAssetId = id;
-                break;
-            case sgc::data::AssetType::Tileset:
-                tilesetAssetId = id;
-                break;
-            case sgc::data::AssetType::Texture:
-                imageAssetId = id;
-                break;
-            default:
-                break;
+            return;
         }
-    }
 
-    if(tilesetDocumentAssetId == 0) {
+        if constexpr (std::same_as<AssetT, ExternalAsset>)
+        {
+            auto mapEditorAsset = sgce::MapEditorAssetDeserializer::Get(asset);
+
+            std::visit([&](auto &infoAsset)
+                {
+                    using ArgT = std::decay_t<decltype(infoAsset)>;
+
+                    if constexpr (std::same_as<ArgT, TilesetDocumentInfo>)
+                    {
+                        tilesetDocumentAssetId = info.id;
+                        tilesetDocInfo = std::make_shared<TilesetDocumentInfo>(infoAsset);
+                    }
+                },
+                mapEditorAsset
+            );
+        }
+        else if constexpr (std::same_as<AssetT, TilesetAsset>)
+        {
+            tilesetAsset = std::make_shared<TilesetAsset>(asset);
+            tilesetAssetId = info.id;
+        }
+        else if constexpr (std::same_as<AssetT, ImageAsset>)
+        {
+            imageAsset = std::make_shared<ImageAsset>(asset);
+            imageAssetId = info.id;
+        }
+    });
+
+    if(tilesetDocumentAssetId == 0)
+    {
         throw program::AssetLoadException("Tileset document asset not found in package.");
     }
-    if(tilesetAssetId == 0) {
+    if(tilesetAssetId == 0)
+    {
         throw program::AssetLoadException("Tileset asset not found in package.");
     }
-    if(imageAssetId == 0) {
+    if(imageAssetId == 0)
+    {
         throw program::AssetLoadException("Image asset not found in package.");
     }
 
-    auto tilesetInfo = sgc::asset::AssetDeserializer<TilesetDocumentInfo>::Deserialize(
-        package.ReadAssetData(tilesetDocumentAssetId)
-    );
-
     m_tilesetDocument = sgc::asset::RuntimeBuilder<file::TilesetDocument>::Build(
-        tilesetInfo
+        *tilesetDocInfo
     );
 
-    if(!m_assetManager.CheckAssetExists(imageAssetId)){
-        auto imageAsset = std::make_shared<sgc::asset::ImageAsset>(
-            sgc::asset::AssetDeserializer<sgc::asset::ImageAsset>::Deserialize(
-                package.ReadAssetData(imageAssetId)
-            )
-        );
+    if(!m_assetManager.CheckAssetExists(imageAssetId))
+    {
         m_assetManager.AddAsset(imageAssetId, imageAsset);
     }
-    if(!m_assetManager.CheckAssetExists(tilesetAssetId)){
-        auto tilesetAsset = std::make_shared<sgc::asset::TilesetAsset>(
-            sgc::asset::AssetDeserializer<sgc::asset::TilesetAsset>::Deserialize(
-                package.ReadAssetData(tilesetAssetId)
-            )
-        );
+    
+    if(!m_assetManager.CheckAssetExists(tilesetAssetId))
+    {
         m_assetManager.AddAsset(tilesetAssetId, tilesetAsset);
     }
 
