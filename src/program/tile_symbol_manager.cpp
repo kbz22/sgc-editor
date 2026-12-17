@@ -45,7 +45,7 @@ std::vector<program::TileSymbolEntry> program::TileSymbolManager::GetSymbolGroup
     return m_tileSymbolGroups;
 }
 
-void program::TileSymbolManager::LoadSymbolGroups(const file::SymbolGroupsInfo &symbolGroupsInfo)
+void program::TileSymbolManager::LoadSymbolGroups(const sgce::SymbolGroupsInfo &symbolGroupsInfo)
 {
     for(auto &groupInfo : symbolGroupsInfo.groups) 
     {

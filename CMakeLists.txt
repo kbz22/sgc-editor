@@ -19,8 +19,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
+# SGC includes
 set(SGC_INCLUDE_PATH "$ENV{SGC_INCLUDE_PATH}" CACHE PATH "Path to SGC include directory")
 set(SGC_LIB_PATH "$ENV{SGC_LIB_PATH}" CACHE PATH "Path to SGC library directory")
+set(SGCE_INCLUDE_PATH "$ENV{SGCE_INCLUDE_PATH}" CACHE PATH "Path to SGC Editors' Common include directory")
+set(SGCE_LIB_PATH "$ENV{SGCE_LIB_PATH}" CACHE PATH "Path to SGC Editors' Common library directory")
+
+# SDL includes
 set(SDL_INCLUDE_PATH "$ENV{SDL_INCLUDE_PATH}" CACHE PATH "Path to SDL include directory")
 set(SDL_LIB_PATH "$ENV{SDL_LIB_PATH}" CACHE PATH "Path to SDL library directory")
 set(SDL_IMAGE_LIB_PATH "$ENV{SDL_IMAGE_LIB_PATH}" CACHE PATH "Path to SDL_image library directory")
@@ -31,6 +36,14 @@ endif()
 
 if(NOT SGC_LIB_PATH)
     message(FATAL_ERROR "SGC_LIB_PATH not specified.")
+endif()
+
+if(NOT SGCE_INCLUDE_PATH)
+    message(FATAL_ERROR "SGCE_INCLUDE_PATH not specified.")
+endif()
+
+if(NOT SGCE_LIB_PATH)
+    message(FATAL_ERROR "SGCE_LIB_PATH not specified.")
 endif()
 
 if(NOT SDL_INCLUDE_PATH)
@@ -199,9 +212,7 @@ add_executable(sgc-editor WIN32
 
     src/sgc_extension/marching_ants_rectangle.cpp
     src/sgc_extension/asset_builder.cpp
-    src/sgc_extension/asset_serializer.cpp
     src/sgc_extension/runtime_builder.cpp
-    src/sgc_extension/asset_deserializer.cpp
 
     src/settings/settings_manager.cpp
     src/settings/shortcut_settings_manager.cpp
@@ -223,12 +234,14 @@ target_include_directories(sgc-editor PRIVATE
     ${CMAKE_SOURCE_DIR}/rcs
     ${SDL_INCLUDE_PATH}
     ${SGC_INCLUDE_PATH}
+    ${SGCE_INCLUDE_PATH}
 )
 
 target_link_directories(sgc-editor PRIVATE
     ${SDL_IMAGE_LIB_PATH}
     ${SDL_LIB_PATH}
     ${SGC_LIB_PATH}
+    ${SGCE_LIB_PATH}
 )
 
 target_link_libraries(sgc-editor PRIVATE
@@ -238,6 +251,7 @@ target_link_libraries(sgc-editor PRIVATE
     SDL3
     SDL3_image
     sdl-game-core
+    sgc-editors-common
     nlohmann_json::nlohmann_json
 )
 

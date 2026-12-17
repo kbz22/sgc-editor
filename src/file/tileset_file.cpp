@@ -1,11 +1,11 @@
 #include "file/tileset_file.hpp"
-#include "file/document_info.hpp"
-#include "sgc_extension/asset_serializer.hpp"
-#include "sgc_extension/asset_deserializer.hpp"
 #include "sgc_extension/asset_builder.hpp"
 #include "sgc_extension/runtime_builder.hpp"
 #include "program/except.hpp"
 #include "defaults.hpp"
+#include <sgce/data/asset_serializer.hpp>
+#include <sgce/data/asset_deserializer.hpp>
+#include <sgce/data/document_info.hpp>
 #include <sgc/graphics/tileset.hpp>
 #include <sgc/graphics/image.hpp>
 #include <sgc/data/asset.hpp>
@@ -13,13 +13,15 @@
 #include <sgc/data/packagebuilder.hpp>
 #include <fstream>
 
-file::TilesetFile::TilesetFile(AssetManager &assetManager)
-    : m_assetManager(assetManager)
+using file::TilesetFile, sgce::TilesetDocumentInfo, sgce::MapEditorExternalType;
+
+TilesetFile::TilesetFile(AssetManager &assetManager) :
+    m_assetManager{assetManager}
 {
     return;
 }
 
-void file::TilesetFile::Open(){
+void TilesetFile::Open(){
 
     if(m_filePath.empty()) {
         return;
@@ -78,7 +80,7 @@ void file::TilesetFile::Open(){
         throw program::AssetLoadException("Image asset not found in package.");
     }
 
-    auto tilesetInfo = sgc::asset::AssetDeserializer<file::TilesetDocumentInfo>::Deserialize(
+    auto tilesetInfo = sgc::asset::AssetDeserializer<TilesetDocumentInfo>::Deserialize(
         package.ReadAssetData(tilesetDocumentAssetId)
     );
 
@@ -108,7 +110,7 @@ void file::TilesetFile::Open(){
     return;
 }
 
-void file::TilesetFile::Save(){
+void TilesetFile::Save(){
 
     if(m_filePath.empty()) {
         return;
@@ -141,8 +143,8 @@ void file::TilesetFile::Save(){
     packageBuilder.AddAsset(
         m_tilesetDocument->GetTilesetDocumentAssetId(),
         sgc::data::AssetType::External,
-        sgc::asset::AssetSerializer<file::TilesetDocumentInfo>::Serialize(
-            sgc::asset::AssetBuilder<file::TilesetDocumentInfo, file::TilesetDocument>::Build(*m_tilesetDocument)
+        sgc::asset::AssetSerializer<TilesetDocumentInfo>::Serialize(
+            sgc::asset::AssetBuilder<TilesetDocumentInfo, file::TilesetDocument>::Build(*m_tilesetDocument)
         )
     );    
 
@@ -160,11 +162,11 @@ void file::TilesetFile::Save(){
     return;
 }
 
-void file::TilesetFile::Close(){
+void TilesetFile::Close(){
     return;
 }
 
-std::wstring file::TilesetFile::GetExtension() const
+std::wstring TilesetFile::GetExtension() const
 {
     auto extension = m_filePath.extension().wstring();
 
@@ -175,18 +177,18 @@ std::wstring file::TilesetFile::GetExtension() const
     );
 }
 
-std::wstring file::TilesetFile::GetFileName() const
+std::wstring TilesetFile::GetFileName() const
 {
     auto fileName = m_filePath.filename().wstring();
     return fileName;
 }
 
-std::filesystem::path file::TilesetFile::GetFilePath() const
+std::filesystem::path TilesetFile::GetFilePath() const
 {
     return m_filePath;
 }
 
-bool file::TilesetFile::IsDirty() const
+bool TilesetFile::IsDirty() const
 {
     return (
         !m_savedOrLoaded ||
@@ -194,32 +196,32 @@ bool file::TilesetFile::IsDirty() const
     );
 }
 
-bool file::TilesetFile::IsContainer() const
+bool TilesetFile::IsContainer() const
 {
     return false;
 }
 
-bool file::TilesetFile::IsActivable() const
+bool TilesetFile::IsActivable() const
 {
     return false;
 }
 
-void file::TilesetFile::SetFilePath(const std::filesystem::path& path)
+void TilesetFile::SetFilePath(const std::filesystem::path& path)
 {
     m_filePath = path;
 }
 
-std::vector<file::MapDocument*> file::TilesetFile::GetMapDocuments()
+std::vector<file::MapDocument*> TilesetFile::GetMapDocuments()
 {
     return std::vector<MapDocument*>();
 }
 
-std::optional<file::MapDocument*> file::TilesetFile::GetMapDocument([[maybe_unused]]size_t index)
+std::optional<file::MapDocument*> TilesetFile::GetMapDocument([[maybe_unused]]size_t index)
 {
     return std::nullopt;
 }
 
-std::vector<file::TilesetDocument*> file::TilesetFile::GetTilesetDocuments()
+std::vector<file::TilesetDocument*> TilesetFile::GetTilesetDocuments()
 {
     if (m_tilesetDocument) {
         return std::vector<TilesetDocument*>{ m_tilesetDocument.get() };
@@ -228,7 +230,7 @@ std::vector<file::TilesetDocument*> file::TilesetFile::GetTilesetDocuments()
     }
 }
 
-std::optional<file::TilesetDocument*> file::TilesetFile::GetTilesetDocument(size_t index)
+std::optional<file::TilesetDocument*> TilesetFile::GetTilesetDocument(size_t index)
 {
     if (index == 0 && m_tilesetDocument) 
     {
@@ -240,7 +242,7 @@ std::optional<file::TilesetDocument*> file::TilesetFile::GetTilesetDocument(size
     }
 }
 
-std::vector<file::IDocument*> file::TilesetFile::GetDocuments()
+std::vector<file::IDocument*> TilesetFile::GetDocuments()
 {
     std::vector<IDocument*> documents{};
     if (m_tilesetDocument) {
@@ -251,7 +253,7 @@ std::vector<file::IDocument*> file::TilesetFile::GetDocuments()
     return documents;
 }
 
-std::optional<file::IDocument*> file::TilesetFile::GetDocument(size_t index)
+std::optional<file::IDocument*> TilesetFile::GetDocument(size_t index)
 {
     if (m_tilesetDocument && index == 0)
     {
@@ -263,22 +265,22 @@ std::optional<file::IDocument*> file::TilesetFile::GetDocument(size_t index)
     }
 }
 
-file::FileType file::TilesetFile::GetFileType() const
+file::FileType TilesetFile::GetFileType() const
 {
     return FileType::Tileset;
 }
 
-const std::wstring& file::TilesetFile::GetName() const
+const std::wstring& TilesetFile::GetName() const
 {
     return m_tilesetDocument->GetName();
 }
 
-file::ListableType file::TilesetFile::GetListableType() const
+file::ListableType TilesetFile::GetListableType() const
 {
     return m_tilesetDocument->GetListableType();
 }
 
-std::optional<size_t> file::TilesetFile::GetDocumentIndex(IDocument *document)
+std::optional<size_t> TilesetFile::GetDocumentIndex(IDocument *document)
 {
     if(document == m_tilesetDocument.get())
         return {0};

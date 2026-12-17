@@ -3,7 +3,7 @@
 #include <sgc/data/chunkedtilestorage.hpp>
 #include <sgc/data/runtimebuilder.hpp>
 
-std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>::Build(const file::MapDocumentInfo& info, const sgc::asset::MapAsset& mapAsset, const file::SymbolGroupsInfo& symbolGroups)
+std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>::Build(const MapDocumentInfo& info, const sgc::asset::MapAsset& mapAsset, const SymbolGroupsInfo& symbolGroups)
 {
     auto document = std::make_unique<file::MapDocument>(
         info.name,
@@ -50,7 +50,7 @@ std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>
     return std::move(document);
 }
 
-std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>::Build(const file::MapDocumentInfo& info, const sgc::asset::MapAsset& mapAsset)
+std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>::Build(const MapDocumentInfo& info, const sgc::asset::MapAsset& mapAsset)
 {
     auto document = std::make_unique<file::MapDocument>(
         info.name,
@@ -89,7 +89,7 @@ std::unique_ptr<file::MapDocument> sgc::asset::RuntimeBuilder<file::MapDocument>
     return std::move(document);
 }
 
-std::unique_ptr<file::TilesetDocument> sgc::asset::RuntimeBuilder<file::TilesetDocument>::Build(const file::TilesetDocumentInfo& info)
+std::unique_ptr<file::TilesetDocument> sgc::asset::RuntimeBuilder<file::TilesetDocument>::Build(const TilesetDocumentInfo& info)
 {
     return std::make_unique<file::TilesetDocument>(
         info.name,

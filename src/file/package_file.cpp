@@ -2,9 +2,9 @@
 #include "file/package_document.hpp"
 #include "program/except.hpp"
 #include "sgc_extension/asset_builder.hpp"
-#include "sgc_extension/asset_serializer.hpp"
 #include "sgc_extension/runtime_builder.hpp"
-#include "sgc_extension/asset_deserializer.hpp"
+#include <sgce/data/asset_deserializer.hpp>
+#include <sgce/data/asset_serializer.hpp>
 #include <sgc/graphics/tileset.hpp>
 #include <sgc/graphics/image.hpp>
 #include <sgc/asset/assets.hpp>
@@ -13,7 +13,15 @@
 #include <sgc/data/assetdispatch.hpp>
 #include <fstream>
 
-file::PackageFile::PackageFile(std::wstring name, AssetManager& assetManager) :
+using   file::PackageFile,
+        sgc::asset::AssetDeserializer,
+        sgc::asset::AssetSerializer,
+        sgce::MapDocumentInfo,
+        sgce::TilesetDocumentInfo,
+        sgce::SymbolGroupsInfo,
+        sgce::MapEditorExternalType;
+
+PackageFile::PackageFile(std::wstring name, AssetManager& assetManager) :
     m_name(std::move(name)),
     m_assetManager(assetManager)
 {
@@ -21,7 +29,7 @@ file::PackageFile::PackageFile(std::wstring name, AssetManager& assetManager) :
     m_documents.push_back(std::move(packageDocument));
 }
 
-void file::PackageFile::AddMapDocument(std::unique_ptr<MapDocument> mapDocument)
+void PackageFile::AddMapDocument(std::unique_ptr<MapDocument> mapDocument)
 {    
     m_mapDocuments.push_back(mapDocument.get());
 
@@ -31,7 +39,7 @@ void file::PackageFile::AddMapDocument(std::unique_ptr<MapDocument> mapDocument)
     m_fileAdded = true;
 }
 
-void file::PackageFile::AddTilesetDocument(std::unique_ptr<TilesetDocument> tilesetDocument)
+void PackageFile::AddTilesetDocument(std::unique_ptr<TilesetDocument> tilesetDocument)
 {
     m_tilesetDocuments.push_back(tilesetDocument.get());
 
@@ -44,7 +52,7 @@ void file::PackageFile::AddTilesetDocument(std::unique_ptr<TilesetDocument> tile
 template<class AssetT>
 void handleAsset(sgc::data::Package &package, file::AssetManager &assetManager, sgc::asset::AssetId id)
 {
-    auto asset = sgc::asset::AssetDeserializer<AssetT>::Deserialize(
+    auto asset = AssetDeserializer<AssetT>::Deserialize(
         package.ReadAssetData(id)
     );
 
@@ -54,7 +62,7 @@ void handleAsset(sgc::data::Package &package, file::AssetManager &assetManager, 
     );
 };
 
-void file::PackageFile::Open()
+void PackageFile::Open()
 {
     if(m_package == nullptr)
     {
@@ -66,37 +74,37 @@ void file::PackageFile::Open()
         throw program::AssetLoadException("PackageFile::Open(): failed to open package file: " + m_filePath.string());
     }
 
-    std::vector<file::MapDocumentInfo> mapDocumentInfos{};
-    std::vector<file::TilesetDocumentInfo> tilesetDocumentInfos{};
-    std::vector<file::SymbolGroupsInfo> symbolGroupsInfos{};
+    std::vector<MapDocumentInfo> mapDocumentInfos{};
+    std::vector<TilesetDocumentInfo> tilesetDocumentInfos{};
+    std::vector<SymbolGroupsInfo> symbolGroupsInfos{};
 
-    auto handleExternalAsset = [&](file::EditorDataType editorDataType, std::vector<uint8_t> &entryData)
+    auto handleExternalAsset = [&](MapEditorExternalType editorDataType, std::vector<uint8_t> &entryData)
     {
         switch(editorDataType)
         {
             default:
                 return false;
 
-            case file::EditorDataType::Map:
+            case MapEditorExternalType::MapDocument:
             {
                 mapDocumentInfos.push_back(
-                    sgc::asset::AssetDeserializer<file::MapDocumentInfo>::Deserialize(entryData)
+                    AssetDeserializer<MapDocumentInfo>::Deserialize(entryData)
                 );
                 break;
             }
 
-            case file::EditorDataType::Tileset:
+            case MapEditorExternalType::TilesetDocument:
             {
                 tilesetDocumentInfos.push_back(
-                    sgc::asset::AssetDeserializer<file::TilesetDocumentInfo>::Deserialize(entryData)
+                    AssetDeserializer<TilesetDocumentInfo>::Deserialize(entryData)
                 );
                 break;
             }
 
-            case file::EditorDataType::SymbolGroups:
+            case MapEditorExternalType::SymbolGroups:
             {
                 symbolGroupsInfos.push_back(
-                    sgc::asset::AssetDeserializer<file::SymbolGroupsInfo>::Deserialize(entryData)
+                    AssetDeserializer<SymbolGroupsInfo>::Deserialize(entryData)
                 );
                 break;
             }
@@ -139,7 +147,7 @@ void file::PackageFile::Open()
                     case static_cast<AssetType>(4U): // v1 external
                     {
                         auto entryData = m_package->ReadAssetData(id);
-                        auto externalType = static_cast<file::EditorDataType>(entryData[0] + 1); // editor data type used to start at 0 but I changed it to 1
+                        auto externalType = static_cast<MapEditorExternalType>(entryData[0] + 1); // editor data type used to start at 0 but I changed it to 1
                         if(!handleExternalAsset(externalType, entryData))
                         {
                             handleAsset<sgc::asset::ExternalAsset>(*m_package, m_assetManager, id);   
@@ -186,7 +194,7 @@ void file::PackageFile::Open()
                     case static_cast<AssetType>(5U): // v2 external value
                     {
                         auto entryData = m_package->ReadAssetData(id);
-                        auto externalType = static_cast<file::EditorDataType>( (static_cast<uint16_t>(entryData[1]) << 8) | static_cast<uint16_t>(entryData[0]) );
+                        auto externalType = static_cast<MapEditorExternalType>( (static_cast<uint16_t>(entryData[1]) << 8) | static_cast<uint16_t>(entryData[0]) );
                         handleExternalAsset(externalType, entryData);
                         break;
                     }
@@ -214,13 +222,11 @@ void file::PackageFile::Open()
                         
                     case AssetType::External:
                     {
-                        using file::EditorDataType;
-
                         auto entryData = m_package->ReadAssetData(id);
                         auto editorMagic = entryData[0];
-                        auto externalType = static_cast<EditorDataType>(entryData[1]);
+                        auto externalType = static_cast<MapEditorExternalType>(entryData[1]);
 
-                        if(editorMagic == g_mapEditorMagic)
+                        if(editorMagic == sgce::g_mapEditorMagic)
                         {
                             handleExternalAsset(externalType, entryData);
                         }                        
@@ -236,7 +242,7 @@ void file::PackageFile::Open()
         if(mapDocInfo.symbolGroupsAssetId != 0)
         {
             auto symbolGroupsBytes = m_package->ReadAssetData(mapDocInfo.symbolGroupsAssetId);
-            auto symbolGroupsInfo = sgc::asset::AssetDeserializer<file::SymbolGroupsInfo>::Deserialize(
+            auto symbolGroupsInfo = AssetDeserializer<SymbolGroupsInfo>::Deserialize(
                 symbolGroupsBytes
             );
 
@@ -268,7 +274,7 @@ void file::PackageFile::Open()
     m_fileAdded = false;
 }
 
-void file::PackageFile::Save()
+void PackageFile::Save()
 {
     std::vector<uint8_t> bytes{};
 
@@ -281,29 +287,29 @@ void file::PackageFile::Save()
         packageBuilder.AddAsset(
             mapDoc->GetMapAssetId(),
             sgc::data::AssetType::Map,
-            sgc::asset::AssetSerializer<sgc::asset::MapAsset>::Serialize(
+            AssetSerializer<sgc::asset::MapAsset>::Serialize(
                 sgc::asset::AssetBuilder<sgc::asset::MapAsset, file::MapDocument>::Build(*mapDoc)
         ));
 
         packageBuilder.AddAsset(
             mapDoc->GetMapDocumentAssetId(),
             sgc::data::AssetType::External,
-            sgc::asset::AssetSerializer<file::MapDocumentInfo>::Serialize(
-                sgc::asset::AssetBuilder<file::MapDocumentInfo, file::MapDocument>::Build(*mapDoc)
+            AssetSerializer<MapDocumentInfo>::Serialize(
+                sgc::asset::AssetBuilder<MapDocumentInfo, file::MapDocument>::Build(*mapDoc)
         ));
            
         packageBuilder.AddAsset(
             mapDoc->GetSymbolGroupsAssetId(),
             sgc::data::AssetType::External,
-            sgc::asset::AssetSerializer<file::SymbolGroupsInfo>::Serialize(
-                sgc::asset::AssetBuilder<file::SymbolGroupsInfo, file::MapDocument>::Build(*mapDoc)
+            AssetSerializer<SymbolGroupsInfo>::Serialize(
+                sgc::asset::AssetBuilder<SymbolGroupsInfo, file::MapDocument>::Build(*mapDoc)
         ));
 
         //! When I tried to serialize the asset directly like above this would crash
         // with the BinaryWriter being corrupted(?) - it contained data before being intiialized
         // Doing it like this seems to work, so I leave it to investigate later
         auto metaAsset = mapDoc->GenerateMetadataAsset();
-        auto serializedAsset = sgc::asset::AssetSerializer<sgc::asset::AssetMetadata>::Serialize(
+        auto serializedAsset = AssetSerializer<sgc::asset::AssetMetadata>::Serialize(
                 metaAsset
         );
         packageBuilder.AddAsset(
@@ -321,7 +327,7 @@ void file::PackageFile::Save()
         packageBuilder.AddAsset(
             imageId,
             sgc::data::AssetType::Texture,
-            sgc::asset::AssetSerializer<sgc::asset::ImageAsset>::Serialize(
+            AssetSerializer<sgc::asset::ImageAsset>::Serialize(
                 *m_assetManager.GetAsset<sgc::asset::ImageAsset>(imageId)
             )
         );
@@ -330,7 +336,7 @@ void file::PackageFile::Save()
         packageBuilder.AddAsset(
             tilesetId,
             sgc::data::AssetType::Tileset,
-            sgc::asset::AssetSerializer<sgc::asset::TilesetAsset>::Serialize(
+            AssetSerializer<sgc::asset::TilesetAsset>::Serialize(
                 *m_assetManager.GetAsset<sgc::asset::TilesetAsset>(tilesetId)
             )
         );
@@ -338,12 +344,12 @@ void file::PackageFile::Save()
         packageBuilder.AddAsset(
             tilesetDoc->GetTilesetDocumentAssetId(),
             sgc::data::AssetType::External,
-            sgc::asset::AssetSerializer<file::TilesetDocumentInfo>::Serialize(
-                sgc::asset::AssetBuilder<file::TilesetDocumentInfo, file::TilesetDocument>::Build(*tilesetDoc)
+            AssetSerializer<TilesetDocumentInfo>::Serialize(
+                sgc::asset::AssetBuilder<TilesetDocumentInfo, file::TilesetDocument>::Build(*tilesetDoc)
         ));
 
         auto metaAsset = tilesetDoc->GenerateMetadataAsset();
-        auto serializedAsset = sgc::asset::AssetSerializer<sgc::asset::AssetMetadata>::Serialize(
+        auto serializedAsset = AssetSerializer<sgc::asset::AssetMetadata>::Serialize(
                 metaAsset
         );
         packageBuilder.AddAsset(
@@ -369,12 +375,12 @@ void file::PackageFile::Save()
     return;
 }
 
-void file::PackageFile::Close()
+void PackageFile::Close()
 {
     //! I don't think PackageFile needs to do anything on close. I'm not even sure if this method is necessary for any file?
 }
 
-std::wstring file::PackageFile::GetExtension() const
+std::wstring PackageFile::GetExtension() const
 {
     auto extension = m_filePath.extension().wstring();
 
@@ -385,17 +391,17 @@ std::wstring file::PackageFile::GetExtension() const
     );
 }
 
-std::wstring file::PackageFile::GetFileName() const
+std::wstring PackageFile::GetFileName() const
 {
     return m_filePath.filename().wstring();
 }
 
-std::filesystem::path file::PackageFile::GetFilePath() const
+std::filesystem::path PackageFile::GetFilePath() const
 {
     return m_filePath;
 }
 
-bool file::PackageFile::IsDirty() const
+bool PackageFile::IsDirty() const
 {
     if(m_fileAdded) {
         return true;
@@ -410,37 +416,37 @@ bool file::PackageFile::IsDirty() const
     return false;
 }
 
-bool file::PackageFile::IsContainer() const
+bool PackageFile::IsContainer() const
 {
     return true;
 }
 
-bool file::PackageFile::IsActivable() const
+bool PackageFile::IsActivable() const
 {
     return false;
 }
 
-file::FileType file::PackageFile::GetFileType() const
+file::FileType PackageFile::GetFileType() const
 {
     return FileType::Package;
 }
 
-file::ListableType file::PackageFile::GetListableType() const
+file::ListableType PackageFile::GetListableType() const
 {
     return ListableType::PackageFile;
 }
 
-void file::PackageFile::SetFilePath(const std::filesystem::path& path)
+void PackageFile::SetFilePath(const std::filesystem::path& path)
 {
     m_filePath = path;
 }
 
-std::vector<file::MapDocument*> file::PackageFile::GetMapDocuments()
+std::vector<file::MapDocument*> PackageFile::GetMapDocuments()
 {
     return m_mapDocuments;
 }
 
-std::optional<file::MapDocument*> file::PackageFile::GetMapDocument(size_t index)
+std::optional<file::MapDocument*> PackageFile::GetMapDocument(size_t index)
 {
     if(index < m_mapDocuments.size() && index >= 0) {
         return m_mapDocuments[index];
@@ -448,12 +454,12 @@ std::optional<file::MapDocument*> file::PackageFile::GetMapDocument(size_t index
     return std::nullopt;
 }
 
-std::vector<file::TilesetDocument*> file::PackageFile::GetTilesetDocuments()
+std::vector<file::TilesetDocument*> PackageFile::GetTilesetDocuments()
 {
     return m_tilesetDocuments;
 }
 
-std::optional<file::TilesetDocument*> file::PackageFile::GetTilesetDocument(size_t index)
+std::optional<file::TilesetDocument*> PackageFile::GetTilesetDocument(size_t index)
 {
     // I'm refactoring this out and using generic interface for global indexes now, which makes sense not sure why I decided not to do that from the get-go
     if(index < m_tilesetDocuments.size() && index >= 0) {
@@ -462,7 +468,7 @@ std::optional<file::TilesetDocument*> file::PackageFile::GetTilesetDocument(size
     return std::nullopt;
 }
 
-std::vector<file::IDocument*> file::PackageFile::GetDocuments()
+std::vector<file::IDocument*> PackageFile::GetDocuments()
 {
     std::vector<IDocument*> documents{};
     for(auto &doc : m_documents) {
@@ -471,7 +477,7 @@ std::vector<file::IDocument*> file::PackageFile::GetDocuments()
     return documents;
 }
 
-std::optional<file::IDocument*> file::PackageFile::GetDocument(size_t index)
+std::optional<file::IDocument*> PackageFile::GetDocument(size_t index)
 {
     if(index < m_documents.size() && index >= 0) {
         return m_documents[index].get();
@@ -479,19 +485,19 @@ std::optional<file::IDocument*> file::PackageFile::GetDocument(size_t index)
     return std::nullopt;
 }
 
-const std::wstring& file::PackageFile::GetName() const
+const std::wstring& PackageFile::GetName() const
 {
     return m_name;
 }
 
-void file::PackageFile::RegisterOnSetDirtyCallback(std::function<void(MapDocument*, bool)> callback)
+void PackageFile::RegisterOnSetDirtyCallback(std::function<void(MapDocument*, bool)> callback)
 {
     for(auto &mapDoc : m_mapDocuments) {
         mapDoc->RegisterOnSetDirtyCallback(callback);
     }
 }
 
-std::optional<size_t> file::PackageFile::GetDocumentIndex(IDocument *document)
+std::optional<size_t> PackageFile::GetDocumentIndex(IDocument *document)
 {    
     auto documentCount = m_documents.size();
     for(int i = 0; i < documentCount; i++)

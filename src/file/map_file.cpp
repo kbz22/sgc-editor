@@ -1,18 +1,21 @@
 #include "file/map_file.hpp"
 #include "defaults.hpp"
 #include "program/except.hpp"
+#include "sgc_extension/asset_builder.hpp"
+#include "sgc_extension/runtime_builder.hpp"
+#include <sgce/data/asset_deserializer.hpp>
+#include <sgce/data/asset_serializer.hpp>
 #include <sgc/asset/mapasset.hpp>
 #include <sgc/asset/tilestorageasset.hpp>
 #include <sgc/asset/chunkedtilestorageasset.hpp>
-#include "sgc_extension/asset_builder.hpp"
-#include "sgc_extension/runtime_builder.hpp"
-#include "sgc_extension/asset_deserializer.hpp"
 #include <sgc/data/packagebuilder.hpp>
 #include <sgc/data/package.hpp>
 #include <fstream>
 #include <variant>
 
-void file::MapFile::Open(){
+using file::MapFile, sgce::MapDocumentInfo, sgce::SymbolGroupsInfo, sgce::MapEditorExternalType;
+
+void MapFile::Open(){
 
     if(m_filePath.empty()) {
         return;
@@ -62,15 +65,15 @@ void file::MapFile::Open(){
                 // mapDocId = id;
 
                 auto entryData = package.ReadAssetData(id);
-                auto externalType = static_cast<file::EditorDataType>(entryData[0]);
+                auto externalType = static_cast<sgce::MapEditorExternalType>(entryData[0]);
 
                 switch(externalType)
                 {
-                    case file::EditorDataType::Map:
+                    case sgce::MapEditorExternalType::MapDocument:
                         mapDocId = id;
                         break;
 
-                    case file::EditorDataType::SymbolGroups:
+                    case sgce::MapEditorExternalType::SymbolGroups:
                         symbolGroupsId = id;
                         break;
 
@@ -99,7 +102,7 @@ void file::MapFile::Open(){
     }
 
     auto docInfoBytes = package.ReadAssetData(mapDocId);
-    auto docInfo = sgc::asset::AssetDeserializer<file::MapDocumentInfo>::Deserialize(
+    auto docInfo = sgc::asset::AssetDeserializer<MapDocumentInfo>::Deserialize(
         docInfoBytes
     );
 
@@ -116,7 +119,7 @@ void file::MapFile::Open(){
     {
         // build with symbol groups
         auto symbolGroupsBytes = package.ReadAssetData(symbolGroupsId);
-        auto symbolGroupsInfo = sgc::asset::AssetDeserializer<file::SymbolGroupsInfo>::Deserialize(
+        auto symbolGroupsInfo = sgc::asset::AssetDeserializer<SymbolGroupsInfo>::Deserialize(
             symbolGroupsBytes
         );
 
@@ -130,7 +133,7 @@ void file::MapFile::Open(){
     return;
 }
 
-void file::MapFile::Save(){
+void MapFile::Save(){
 
     if(m_filePath.empty()) {
         return;
@@ -152,15 +155,15 @@ void file::MapFile::Save(){
     packageBuilder.AddAsset(
         m_document->GetMapDocumentAssetId(),
         sgc::data::AssetType::External,
-        sgc::asset::AssetSerializer<file::MapDocumentInfo>::Serialize(
-            sgc::asset::AssetBuilder<file::MapDocumentInfo, file::MapDocument>::Build(*m_document)
+        sgc::asset::AssetSerializer<MapDocumentInfo>::Serialize(
+            sgc::asset::AssetBuilder<MapDocumentInfo, file::MapDocument>::Build(*m_document)
     ));
 
     packageBuilder.AddAsset(
         m_document->GetSymbolGroupsAssetId(),
         sgc::data::AssetType::External,
-        sgc::asset::AssetSerializer<file::SymbolGroupsInfo>::Serialize(
-            sgc::asset::AssetBuilder<file::SymbolGroupsInfo, file::MapDocument>::Build(*m_document)
+        sgc::asset::AssetSerializer<SymbolGroupsInfo>::Serialize(
+            sgc::asset::AssetBuilder<SymbolGroupsInfo, file::MapDocument>::Build(*m_document)
         )
     );
 
@@ -179,11 +182,11 @@ void file::MapFile::Save(){
     return;
 }
 
-void file::MapFile::Close(){
+void MapFile::Close(){
     return;
 }
 
-std::wstring file::MapFile::GetExtension() const
+std::wstring MapFile::GetExtension() const
 {
     auto extension = m_filePath.extension().wstring();
 
@@ -194,28 +197,28 @@ std::wstring file::MapFile::GetExtension() const
     );
 }
 
-std::wstring file::MapFile::GetFileName() const
+std::wstring MapFile::GetFileName() const
 {
     auto fileName = m_filePath.filename().wstring();
     return fileName;
 }
 
-std::filesystem::path file::MapFile::GetFilePath() const
+std::filesystem::path MapFile::GetFilePath() const
 {
     return m_filePath;
 }
 
-file::FileType file::MapFile::GetFileType() const
+file::FileType MapFile::GetFileType() const
 {
     return FileType::Map;
 }
 
-void file::MapFile::SetFilePath(const std::filesystem::path& path)
+void MapFile::SetFilePath(const std::filesystem::path& path)
 {
     m_filePath = path;
 }
 
-bool file::MapFile::IsDirty() const
+bool MapFile::IsDirty() const
 {
     if (m_document) {
         return m_document->IsDirty();
@@ -223,17 +226,17 @@ bool file::MapFile::IsDirty() const
     return false;
 }
 
-bool file::MapFile::IsContainer() const
+bool MapFile::IsContainer() const
 {
     return false;
 }
 
-bool file::MapFile::IsActivable() const
+bool MapFile::IsActivable() const
 {
     return true;
 }
 
-std::vector<file::MapDocument*> file::MapFile::GetMapDocuments()
+std::vector<file::MapDocument*> MapFile::GetMapDocuments()
 {    
     if (m_document) {
         return std::vector<MapDocument*>{ m_document.get() };
@@ -242,7 +245,7 @@ std::vector<file::MapDocument*> file::MapFile::GetMapDocuments()
     }
 }
 
-std::optional<file::MapDocument*> file::MapFile::GetMapDocument(size_t index)
+std::optional<file::MapDocument*> MapFile::GetMapDocument(size_t index)
 {
     if (m_document && index == 0) 
     {
@@ -254,17 +257,17 @@ std::optional<file::MapDocument*> file::MapFile::GetMapDocument(size_t index)
     }
 }
 
-std::vector<file::TilesetDocument*> file::MapFile::GetTilesetDocuments()
+std::vector<file::TilesetDocument*> MapFile::GetTilesetDocuments()
 {
     return std::vector<TilesetDocument*>{};
 }
 
-std::optional<file::TilesetDocument*> file::MapFile::GetTilesetDocument([[maybe_unused]] size_t index)
+std::optional<file::TilesetDocument*> MapFile::GetTilesetDocument([[maybe_unused]] size_t index)
 {
     return std::nullopt;
 }
 
-std::vector<file::IDocument*> file::MapFile::GetDocuments()
+std::vector<file::IDocument*> MapFile::GetDocuments()
 {
     if (m_document) {
         return std::vector<IDocument*>{
@@ -275,7 +278,7 @@ std::vector<file::IDocument*> file::MapFile::GetDocuments()
     }
 }
 
-std::optional<file::IDocument*> file::MapFile::GetDocument(size_t index)
+std::optional<file::IDocument*> MapFile::GetDocument(size_t index)
 {
     if (m_document && index == 0) 
     {
@@ -287,14 +290,14 @@ std::optional<file::IDocument*> file::MapFile::GetDocument(size_t index)
     }
 }
 
-void file::MapFile::RegisterOnSetDirtyCallback(std::function<void(MapDocument*, bool)> callback)
+void MapFile::RegisterOnSetDirtyCallback(std::function<void(MapDocument*, bool)> callback)
 {
     if (m_document) {
         m_document->RegisterOnSetDirtyCallback(callback);
     }
 }
 
-std::optional<size_t> file::MapFile::GetDocumentIndex(IDocument *document)
+std::optional<size_t> MapFile::GetDocumentIndex(IDocument *document)
 {
     if(document == m_document.get())
         return {0};

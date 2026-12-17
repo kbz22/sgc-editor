@@ -2,24 +2,36 @@
 #include <sgc/asset/tilestorageasset.hpp>
 #include <sgc/asset/chunkedtilestorageasset.hpp>
 
-sgc::asset::MapAsset sgc::asset::AssetBuilder<sgc::asset::MapAsset, file::MapDocument>::Build(const file::MapDocument& document) 
+using   sgc::asset::MapAsset,
+        file::MapDocument,
+        sgc::asset::AssetBuilder,
+        sgce::MapDocumentInfo,
+        sgce::TilesetDocumentInfo,
+        sgce::SymbolGroupInfo,
+        sgce::SymbolGroupsInfo,
+        sgc::data::ITileStorage,
+        sgce::MapEditorExternalType;
+
+MapAsset sgc::asset::AssetBuilder<MapAsset, MapDocument>::Build(const MapDocument& document) 
 {
+    using sgc::asset::MapLayerAsset, sgc::asset::TileStorageAsset, sgc::data::ITileStorage;
+
     auto layers = document.GetLayerManager()->GetLayers();
 
-    std::vector<sgc::asset::MapLayerAsset> layerAssets;
+    std::vector<MapLayerAsset> layerAssets;
     layerAssets.reserve(layers.size());
 
     for(auto &layer : layers) {
-        sgc::asset::MapLayerAsset layerAsset = {
+        MapLayerAsset layerAsset = {
             layer.name,
             {},
-            sgc::asset::AssetBuilder<sgc::asset::TileStorageAsset, sgc::data::ITileStorage>::Build(*layer.storage)
+            AssetBuilder<TileStorageAsset, ITileStorage>::Build(*layer.storage)
         };
 
         layerAssets.push_back(layerAsset);
     }
 
-    sgc::asset::MapAsset mapAsset = {
+    MapAsset mapAsset = {
         document.GetTilesetAssetId(),
         layerAssets
     };
@@ -27,10 +39,10 @@ sgc::asset::MapAsset sgc::asset::AssetBuilder<sgc::asset::MapAsset, file::MapDoc
     return mapAsset;
 }
 
-file::MapDocumentInfo sgc::asset::AssetBuilder<file::MapDocumentInfo, file::MapDocument>::Build(const file::MapDocument& document)
+MapDocumentInfo sgc::asset::AssetBuilder<MapDocumentInfo, MapDocument>::Build(const MapDocument& document)
 {
-    file::MapDocumentInfo documentInfo = {
-        file::EditorDataType::Map,
+    MapDocumentInfo documentInfo = {
+        MapEditorExternalType::MapDocument,
         document.GetName(),
         document.GetMapAssetId(),
         document.GetSymbolGroupsAssetId()
@@ -39,10 +51,10 @@ file::MapDocumentInfo sgc::asset::AssetBuilder<file::MapDocumentInfo, file::MapD
     return documentInfo;
 }
 
-file::TilesetDocumentInfo sgc::asset::AssetBuilder<file::TilesetDocumentInfo, file::TilesetDocument>::Build(const file::TilesetDocument& document)
+TilesetDocumentInfo sgc::asset::AssetBuilder<TilesetDocumentInfo, file::TilesetDocument>::Build(const file::TilesetDocument& document)
 {
-    file::TilesetDocumentInfo documentInfo = {
-        file::EditorDataType::Tileset,
+    TilesetDocumentInfo documentInfo = {
+        MapEditorExternalType::TilesetDocument,
         document.GetName(),
         document.GetImageAssetId(),
         document.GetTilesetAssetId()
@@ -51,14 +63,14 @@ file::TilesetDocumentInfo sgc::asset::AssetBuilder<file::TilesetDocumentInfo, fi
     return documentInfo;
 }
 
-file::SymbolGroupsInfo sgc::asset::AssetBuilder<file::SymbolGroupsInfo, file::MapDocument>::Build(const file::MapDocument& document)
+SymbolGroupsInfo sgc::asset::AssetBuilder<SymbolGroupsInfo, MapDocument>::Build(const MapDocument& document)
 {
-    file::SymbolGroupsInfo documentInfo = {
-        file::EditorDataType::SymbolGroups,
+    SymbolGroupsInfo documentInfo = {
+        MapEditorExternalType::SymbolGroups,
         {}
     };
 
-    file::SymbolGroupInfo groupInfo;
+    SymbolGroupInfo groupInfo;
     auto symbolGroups = document.GetSymbolManager()->GetSymbolGroups();
 
     for(auto &group : symbolGroups) 

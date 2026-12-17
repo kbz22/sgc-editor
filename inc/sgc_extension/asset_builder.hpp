@@ -2,12 +2,14 @@
 
 #include "file/map_document.hpp"
 #include "file/tileset_document.hpp"
-#include "file/document_info.hpp"
+#include <sgce/data/document_info.hpp>
 #include <sgc/asset/mapasset.hpp>
 #include <sgc/asset/assetbuilder.hpp>
 #include <vector>
 
-namespace sgc::asset {
+namespace sgc::asset 
+{
+    using sgce::MapDocumentInfo, sgce::TilesetDocumentInfo, sgce::SymbolGroupsInfo;
 
     template<>
     struct AssetBuilder<MapAsset, file::MapDocument> 
@@ -16,20 +18,20 @@ namespace sgc::asset {
     };
 
     template<>
-    struct AssetBuilder<file::MapDocumentInfo, file::MapDocument>
+    struct AssetBuilder<MapDocumentInfo, file::MapDocument>
     {
-        static file::MapDocumentInfo Build(const file::MapDocument& document);        
+        static MapDocumentInfo Build(const file::MapDocument& document);        
     };
 
     template<>
-    struct AssetBuilder<file::TilesetDocumentInfo, file::TilesetDocument>
+    struct AssetBuilder<TilesetDocumentInfo, file::TilesetDocument>
     {
-        static file::TilesetDocumentInfo Build(const file::TilesetDocument& document);        
+        static TilesetDocumentInfo Build(const file::TilesetDocument& document);        
     };
 
     template<>
-    struct AssetBuilder<file::SymbolGroupsInfo, file::MapDocument>
+    struct AssetBuilder<SymbolGroupsInfo, file::MapDocument>
     {
-        static file::SymbolGroupsInfo Build(const file::MapDocument& document);        
+        static SymbolGroupsInfo Build(const file::MapDocument& document);        
     };
 }
