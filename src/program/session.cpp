@@ -14,7 +14,15 @@ void program::Session::Load()
         throw program::JsonLoadFailure("Failed to open preferences file for reading");
     }
     
-    file >> m_json;
+    try
+    {
+        file >> m_json;
+    }
+    catch(std::exception&)
+    {
+        throw program::JsonLoadFailure("Failed to parse the preferences file");
+    }
+    
 }
 
 void program::Session::Save()
@@ -31,12 +39,18 @@ void program::Session::Save()
     file << m_json.dump(4);
 }
 
+inline std::string pathToUtf8(const std::filesystem::path& path)
+{
+    const auto u8str = path.u8string();
+    return std::string(u8str.begin(), u8str.end());
+}
+
 void program::Session::RebuildFileList(std::vector<std::unique_ptr<file::IFile>> const &files)
 {
-    std::vector<std::filesystem::path> paths;
+    std::vector<std::string> paths;
     for(auto &file : files)
     {
-        paths.push_back(file->GetFilePath());
+        paths.push_back(pathToUtf8(file->GetFilePath()));
     }
 
     m_json[m_openedFilesString] = paths;
