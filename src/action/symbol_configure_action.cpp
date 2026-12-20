@@ -87,6 +87,7 @@ void action::SymbolConfigureAction::Execute(program::ProgramContext& context)
                 return;
             }
 
+            symbolManager->ClearSymbolGroups();
             for(auto &[groupName, groupData] : symbolConfigureData->groups)
             {
                 symbolManager->CreateSymbolGroup(
