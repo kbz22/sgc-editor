@@ -184,7 +184,7 @@ INT_PTR CALLBACK SymbolConfigureDialogProc(HWND hDlg, UINT msg, WPARAM wParam, L
             tilesetViewControl->Init(hTilesetView, programContext);
             tilesetViewControl->SetSymbolSize(defaultSymbolSize);
             tilesetViewControl->Refresh(programContext);
-            // tilesetViewControl->Update();
+            
             setupForPosition(hCombo, *tilesetViewControl);
 
             // localized text
@@ -339,7 +339,7 @@ INT_PTR CALLBACK SymbolConfigureDialogProc(HWND hDlg, UINT msg, WPARAM wParam, L
                     }
 
                     std::wstring groupName;
-                    auto selectedIndex = SendMessage(hCombo, CB_GETCURSEL, 0, 0);                    
+                    auto selectedIndex = SendMessage(hCombo, CB_GETCURSEL, 0, 0);
                     INT_PTR result = IDOK;
 
                     if(selectedIndex != -1)
